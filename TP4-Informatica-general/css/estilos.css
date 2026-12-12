@@ -1,0 +1,27 @@
+/* Estilos complementarios retro arcade sobre Tailwind CSS */
+
+/* Fuente pixelada reservada para titulos, logo y distintivos */
+.font-arcade {
+    font-family: 'Press Start 2P', monospace;
+}
+
+/* Fondo sutil con grilla retro de baja opacidad para mantener la legibilidad */
+.arcade-fondo {
+    background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 70, 239, 0.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+
+/* Mejora la legibilidad de numeros alineados en tablas de puntajes */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Transicion suave para botones y filas interactivas */
+.transicion-suave {
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out, transform 0.1s ease-in-out;
+}
+
+.abm-dialog{background:#18181b;color:#fafafa;border:2px solid #22d3ee;padding:1.5rem;max-width:min(92vw,520px);width:100%;box-shadow:6px 6px #d946ef;margin:auto} .abm-dialog::backdrop{background:#000a} .abm-input{display:block;width:100%;background:#18181b;color:white;border:2px solid #52525b;border-radius:4px;padding:.65rem} .abm-btn{border:2px solid #67e8f9;background:#22d3ee;color:#18181b;padding:.55rem .8rem;font-weight:bold;border-radius:4px} .abm-btn:disabled{opacity:.5} .abm-danger{background:#be123c;color:white;border-color:#fda4af} .abm-edit{background:#fbbf24;border-color:#fde68a} td,th{padding:.8rem;text-align:left} [hidden]{display:none!important}
+body{margin:0;background-color:#09090b;color:#fafafa;font-family:monospace}main{padding:24px;max-width:1150px;margin:auto;width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}button{cursor:pointer}a{color:#67e8f9}dialog{box-sizing:border-box}label{display:block}.abm-input{box-sizing:border-box}#filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}#form-editor{display:grid;gap:12px}#mensaje{min-height:1em}#registros td{border-top:1px solid #3f3f46}#abm .overflow-x-auto{overflow-x:auto}

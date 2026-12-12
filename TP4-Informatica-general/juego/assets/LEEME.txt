@@ -1,0 +1,6 @@
+Los archivos gráficos y sonoros originales no fueron adjuntados al proyecto compartido.
+Copiar desde el TP3 original los archivos dentro de juego/assets/img y juego/assets/audio.
+No reemplazar ni borrar la carpeta assets de la instalación que ya funciona.
+Imágenes: fondo.png, jugador1.png, jugador2.png, llaves.png, celular.png, billetera.png, zapato.png, tele.png, cafe.png, reloj.png, perro.png, gato.png.
+Audio: recolectar.mp3, trampa.mp3, alarma.mp3.
+El sketch utiliza formas de respaldo si faltan las imágenes y funciona sin audio si faltan los sonidos. Las dependencias p5.js, p5.sound, Google Fonts y Tailwind se cargan mediante CDN; se necesita Internet para la configuración incluida.
