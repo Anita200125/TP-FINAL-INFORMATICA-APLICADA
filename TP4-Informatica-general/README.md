@@ -3,7 +3,7 @@
 UNA · Informática Aplicada 1 · 2026. Profesores: David Bedoian y Stanko Luburik.
 Autoría del videojuego original: Camila Mihalyczo, Ana Robledo y Álvaro Oxley.
 
-Versión consolidada: ABM asincrónico, videojuego de tres niveles, registro automático y tres opciones de ranking en p5.js. No se mezclan las marcas reales con los puntajes manuales del ABM.
+Versión consolidada: ABM asincrónico de jugadores y partidas (`resultados_partidas`), videojuego de tres niveles con registro automático por recorrido y tres opciones de ranking en p5.js.
 
 ## Instalación en Windows / XAMPP
 
@@ -15,7 +15,7 @@ Versión consolidada: ABM asincrónico, videojuego de tres niveles, registro aut
 
 ### Instalación nueva
 1. Copiar `TP4-Informatica-general` a `C:\xampp\htdocs\`.
-2. Copiar los recursos originales del TP3 a `TP4-Informatica-general/juego/assets/` (ver LEEME en esa carpeta). Los recursos no están incluidos: no se recibieron sus binarios. Las formas de respaldo permiten jugar sin ellos, sin reproducir exactamente el aspecto original.
+2. Copiar los recursos originales del TP3 a `TP4-Informatica-general/juego/assets/` (ver LEEME en esa carpeta). Los recursos gráficos y sonoros están incluidos en `juego/assets/img/` y `juego/assets/audio/`. Las formas de respaldo permiten jugar también si faltan sprites de jugador.
 3. Abrir XAMPP, iniciar Apache y MySQL y entrar a `http://localhost/phpmyadmin/`. Importar desde la pantalla del servidor `database/videojuegos_abm.sql`. Crea la base y las tablas vacías, sin usuarios ni resultados ficticios. También puede ejecutarse en una base existente sin borrar sus registros; los alias vacíos se completan con el nombre.
 4. Si MySQL tiene credenciales distintas, editar `conexion.php`. Configuración por defecto: host `127.0.0.1`, usuario `root`, contraseña vacía, base `contrareloj_abm`. Se requiere PHP 8.1+ (se utiliza array_is_list), PDO MySQL, MariaDB de XAMPP y conexión a Internet para las bibliotecas y fuentes CDN.
 5. Registrar un jugador desde la pantalla inicial y probar los tres minijuegos.
@@ -39,19 +39,20 @@ Versión consolidada: ABM asincrónico, videojuego de tres niveles, registro aut
 - **General:** incluye los jugadores reales con resultados históricos guardados. Porcentaje de éxito = 100 × (victorias + 0,5 × empates) / (victorias + empates + derrotas). Cada jugador aparece una vez; se informa la cantidad de resultados evaluados. No se suman segundos, aves y puntos. Un jugador con pocas partidas puede tener un porcentaje alto; la dificultad y el tipo de pruebas no son equivalentes, por lo que este indicador es descriptivo, no una medición absoluta de habilidad.
 - **Dos jugadores:** aparece solo si dos personas jugaron competencias compartidas en la sesión actual de la pestaña. Una victoria vale 1, un empate 0,5, una derrota 0. Las pruebas individuales no suman. No es una tabla histórica de parejas. Se construye con los resultados de la sesión (si hay guardados pendientes, se indica). En partidas individuales se oculta esa opción.
 
-Los rankings específicos usan una mejor marca por jugador y categoría; los empates comparten posición. Los registros competitivos antiguos sin tipo de rival se asignan a la categoría de dos personas solo si hay dos participantes registrados en la misma partida. Los casos ambiguos se conservan y no entran en las categorías competitivas específicas; el ranking general incluye sus resultados históricos si son evaluables. El rival automático no se registra como jugador. Los puntajes manuales y los antiguos acumulados de `recorridos_arcade` no forman parte del ranking público.
+Los rankings específicos usan una mejor marca por jugador y categoría; los empates comparten posición. Los registros competitivos antiguos sin tipo de rival se asignan a la categoría de dos personas solo si hay dos participantes registrados en la misma partida. Los casos ambiguos se conservan y no entran en las categorías competitivas específicas; el ranking general incluye sus resultados históricos si son evaluables. El rival automático no se registra como jugador.
 
 ## Estructura técnica
-- `index.php`, `alta.php`, `editar.php`, `eliminar.php`, `puntajes*.php`: accesos al ABM con templates y formularios.
-- `templates/`, `css/`, `js/abm.js`: interfaz arcade, validación, Fetch, tablas dinámicas.
+- `index.php`, `resultados.php`: accesos al ABM de jugadores y partidas con templates compartidos.
+- `templates/`, `css/`, `js/http.js`, `js/abm.js`: interfaz arcade, validación, Fetch, tablas dinámicas.
 - `conexion.php`: PDO, sesión y token CSRF.
 - `api/comun.php`: respuestas JSON, validaciones y manejo de errores.
-- `api/jugadores.php`, `api/puntajes.php`: GET para consulta, POST para alta, modificación y baja.
-- `api/resultados.php`: validación de resultados por modalidad, transacciones y deduplicación por UUID y jugador.
+- `api/jugadores.php`: GET para consulta/búsqueda, POST para alta, modificación y baja.
+- `api/resultados.php`: registro transaccional por `(id_partida, minijuego)` para el videojuego y CRUD agrupado (`?abm=1`) para el ABM.
 - `api/ranking_global.php`: consulta de los resultados reales y cálculo de las clasificaciones en PHP; devuelve JSON.
-- `juego/index.php`, `registro.js`, `sketch.js`, `flujo.js`: entrada, altas de jugadores, mecánicas p5.js, navegación entre estados y resumen final.
+- `juego/index.php`, `registro.js`, `sketch.js`, `flujo.js`: entrada, altas de jugadores, mecánicas p5.js, transición final y resumen.
 - `ranking/index.html`, `ranking/sketch.js`: menú de tres vistas y objetos BarraRanking con animación p5.js.
 - `database/videojuegos_abm.sql`: instalación y actualización consolidada para MariaDB.
+- `pruebas/` y `tests/`: pruebas unitarias en Node y suite Playwright + MariaDB (`api/` y `e2e/`).
 
 ## Seguridad y límites
 Las consultas usan PDO preparado, el servidor comprueba rangos, identificadores y coherencia de ganadores, y las escrituras requieren token CSRF. El UUID y la transacción evitan duplicados. El ABM está separado visualmente del juego, pero no tiene autenticación de administrador; está previsto para uso local académico. Los resultados se originan en el cliente p5.js: el servidor valida su coherencia, no verifica cada movimiento ni impide que un cliente modificado haga trampas. No publicar en Internet sin autenticación, permisos y protección adicional. La base de datos actual de la computadora no está incluida; debe conservarse o exportarse desde allí.

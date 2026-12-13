@@ -1,103 +1,216 @@
 <?php
 require __DIR__.'/comun.php';
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') fallo('Método no permitido.',405);
-$pdo=obtener_conexion();
-// Cada modalidad tiene su propia unidad. No se suman marcas ni intentos.
-// Las competencias contra CPU y humanos son categorías distintas.
-// El historial antiguo sin tipo de rival solo es inequívoco cuando tiene dos personas.
-$categorias = [
-    ['id'=>'living_individual','titulo'=>'Living · individual','unidad'=>'s','menor'=>true,'juego'=>1,'modo'=>'individual','personaje'=>null],
-    ['id'=>'living_humano','titulo'=>'Living · contra personas','unidad'=>'puntos','menor'=>false,'juego'=>1,'modo'=>'competitivo','personaje'=>null,'rival'=>'humano'],
-    ['id'=>'living_cpu','titulo'=>'Living · contra CPU','unidad'=>'puntos','menor'=>false,'juego'=>1,'modo'=>'competitivo','personaje'=>null,'rival'=>'cpu'],
-    ['id'=>'pepino_humano','titulo'=>'Pepino · contra personas','unidad'=>'rondas','menor'=>false,'juego'=>2,'modo'=>'competitivo','personaje'=>null,'rival'=>'humano'],
-    ['id'=>'pepino_cpu','titulo'=>'Pepino · contra CPU','unidad'=>'rondas','menor'=>false,'juego'=>2,'modo'=>'competitivo','personaje'=>null,'rival'=>'cpu'],
-    ['id'=>'pajaros_gato','titulo'=>'Pájaros · gato','unidad'=>'pájaros','menor'=>false,'juego'=>3,'modo'=>'individual','personaje'=>'gato'],
-    ['id'=>'pajaros_perro','titulo'=>'Pájaros · perro','unidad'=>'pájaros','menor'=>false,'juego'=>3,'modo'=>'individual','personaje'=>'perro'],
-];
-// Consultamos registros reales una sola vez, sin alias de agregados en ORDER BY.
-$registros = consultar($pdo, 'SELECT r.id_partida, r.id_jugador, j.alias, r.minijuego, r.modo, r.personaje, r.puntos, r.tiempo_ms, r.resultado, r.rival_tipo FROM resultados_partidas r INNER JOIN jugadores j ON j.id_jugador = r.id_jugador');
-// Las partidas antiguas con dos participantes reales pueden identificarse.
-$participantes = [];
-foreach ($registros as $r) {
-    if ($r['modo'] !== 'competitivo') continue;
-    $clave = $r['id_partida'].'|'.$r['minijuego'].'|'.$r['modo'];
-    $participantes[$clave][(int)$r['id_jugador']] = true;
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    fallo('Método no permitido.', 405);
 }
-foreach ($categorias as &$c) {
+
+// Identifica cuantos participantes unicos tuvo cada partida competitiva.
+function mapa_participantes_competitivos(array $registros): array
+{
+    $participantes = [];
+    foreach ($registros as $registro) {
+        if ($registro['modo'] !== 'competitivo') {
+            continue;
+        }
+        $clave = $registro['id_partida'] . '|' . $registro['minijuego'] . '|' . $registro['modo'];
+        $participantes[$clave][(int) $registro['id_jugador']] = true;
+    }
+    return $participantes;
+}
+
+// Resuelve si un registro pertenece a la categoria evaluada.
+function registro_en_categoria(array $registro, array $categoria, array $participantes): bool
+{
+    if ((int) $registro['minijuego'] !== $categoria['juego'] || $registro['modo'] !== $categoria['modo']) {
+        return false;
+    }
+    if ($categoria['personaje'] !== null && $registro['personaje'] !== $categoria['personaje']) {
+        return false;
+    }
+    if (!isset($categoria['rival'])) {
+        return true;
+    }
+
+    // El historial antiguo sin tipo de rival solo es inequivoco cuando tiene dos personas.
+    $rival = $registro['rival_tipo'];
+    if ($rival === null) {
+        $clave = $registro['id_partida'] . '|' . $registro['minijuego'] . '|' . $registro['modo'];
+        if (count($participantes[$clave] ?? []) === 2) {
+            $rival = 'humano';
+        }
+    }
+
+    return $rival === $categoria['rival'];
+}
+
+// Calcula el ranking ordenado y con posiciones para una categoria puntual.
+function calcular_ranking_categoria(array $categoria, array $registros, array $participantes): array
+{
     $porJugador = [];
-    foreach ($registros as $r) {
-        if ((int)$r['minijuego'] !== $c['juego'] || $r['modo'] !== $c['modo']) continue;
-        if ($c['personaje'] !== null && $r['personaje'] !== $c['personaje']) continue;
-        if (isset($c['rival'])) {
-            $rival = $r['rival_tipo'];
-            if ($rival === null) {
-                $clave = $r['id_partida'].'|'.$r['minijuego'].'|'.$r['modo'];
-                if (count($participantes[$clave] ?? []) === 2) $rival = 'humano';
-            }
-            if ($rival !== $c['rival']) continue;
+    foreach ($registros as $registro) {
+        if (!registro_en_categoria($registro, $categoria, $participantes)) {
+            continue;
         }
-        $id = (int)$r['id_jugador'];
+
+        $id = (int) $registro['id_jugador'];
         if (!isset($porJugador[$id])) {
-            $porJugador[$id] = ['id_jugador'=>$id, 'alias'=>$r['alias'], 'partidas'=>0, 'marca'=>null, 'posicion'=>null];
+            $porJugador[$id] = [
+                'id_jugador' => $id,
+                'alias' => $registro['alias'],
+                'partidas' => 0,
+                'marca' => null,
+                'posicion' => null,
+            ];
         }
-        $fila = &$porJugador[$id];
-        $fila['partidas']++;
-        $marca = $c['menor'] ? ($r['resultado'] === 'victoria' ? $r['tiempo_ms'] : null) : $r['puntos'];
+
+        $porJugador[$id]['partidas']++;
+        $marca = $categoria['menor']
+            ? ($registro['resultado'] === 'victoria' ? $registro['tiempo_ms'] : null)
+            : $registro['puntos'];
+
         if ($marca !== null) {
-            $marca = (int)$marca;
-            if ($fila['marca'] === null || ($c['menor'] ? $marca < $fila['marca'] : $marca > $fila['marca'])) {
-                $fila['marca'] = $marca;
+            $marca = (int) $marca;
+            $marcaActual = $porJugador[$id]['marca'];
+            $esMejor = $marcaActual === null
+                || ($categoria['menor'] ? $marca < $marcaActual : $marca > $marcaActual);
+            if ($esMejor) {
+                $porJugador[$id]['marca'] = $marca;
             }
         }
-        unset($fila);
     }
+
     $filas = array_values($porJugador);
-    usort($filas, function ($a, $b) use ($c) {
-        if ($a['marca'] === null && $b['marca'] !== null) return 1;
-        if ($b['marca'] === null && $a['marca'] !== null) return -1;
-        if ($a['marca'] === $b['marca']) return $a['id_jugador'] <=> $b['id_jugador'];
-        return $c['menor'] ? ($a['marca'] <=> $b['marca']) : ($b['marca'] <=> $a['marca']);
+    usort($filas, function (array $a, array $b) use ($categoria): int {
+        if ($a['marca'] === null && $b['marca'] !== null) {
+            return 1;
+        }
+        if ($b['marca'] === null && $a['marca'] !== null) {
+            return -1;
+        }
+        if ($a['marca'] === $b['marca']) {
+            return $a['id_jugador'] <=> $b['id_jugador'];
+        }
+        return $categoria['menor']
+            ? ($a['marca'] <=> $b['marca'])
+            : ($b['marca'] <=> $a['marca']);
     });
-    $anterior = null; $posicion = 0;
-    foreach ($filas as $i => &$f) {
-        if ($f['marca'] === null) continue;
-        if ($i === 0 || $f['marca'] !== $anterior) $posicion = $i + 1;
-        $anterior = $f['marca'];
-        $f['posicion'] = $posicion;
-        if ($c['menor']) $f['marca'] /= 1000;
+
+    $anterior = null;
+    $posicion = 0;
+    foreach ($filas as $indice => $fila) {
+        if ($fila['marca'] === null) {
+            continue;
+        }
+        if ($indice === 0 || $fila['marca'] !== $anterior) {
+            $posicion = $indice + 1;
+        }
+        $anterior = $fila['marca'];
+        $filas[$indice]['posicion'] = $posicion;
+        if ($categoria['menor']) {
+            $filas[$indice]['marca'] = $fila['marca'] / 1000;
+        }
     }
-    unset($f);
-    $c['filas'] = $filas;
+
+    $categoria['filas'] = $filas;
+    return $categoria;
 }
-unset($c);
-// Clasificación general: proporción de resultados favorables, no suma de unidades.
-// Dos unidades por victoria, una por empate: comparar fracciones sin redondear.
-$general = [];
-foreach ($registros as $r) {
-    $id = (int)$r['id_jugador'];
-    if (!isset($general[$id])) $general[$id] = ['id_jugador'=>$id,'alias'=>$r['alias'],'partidas'=>0,'evaluadas'=>0,'victorias'=>0,'empates'=>0,'derrotas'=>0,'unidades'=>0,'marca'=>null,'posicion'=>null];
-    $f = &$general[$id];
-    $f['partidas']++;
-    if (in_array($r['resultado'], ['victoria','empate','derrota'], true)) {
-        $f['evaluadas']++;
-        if ($r['resultado']==='victoria') { $f['victorias']++; $f['unidades']+=2; }
-        elseif ($r['resultado']==='empate') { $f['empates']++; $f['unidades']++; }
-        else { $f['derrotas']++; }
+
+// Compara dos jugadores por proporcion exacta de exito (sin redondeo).
+function comparar_exito(array $a, array $b): int
+{
+    if (!$a['evaluadas'] || !$b['evaluadas']) {
+        return $b['evaluadas'] > 0 ? 1 : ($a['evaluadas'] > 0 ? -1 : 0);
     }
-    unset($f);
+    return ($b['unidades'] * $a['evaluadas']) <=> ($a['unidades'] * $b['evaluadas']);
 }
-$filas = array_values($general);
-function comparar_exito($a,$b) {
-    if (!$a['evaluadas'] || !$b['evaluadas']) return $b['evaluadas']>0 ? 1 : ($a['evaluadas']>0 ? -1 : 0);
-    return ($b['unidades']*$a['evaluadas']) <=> ($a['unidades']*$b['evaluadas']);
+
+// Calcula la clasificacion general historica segun porcentaje de resultados favorables.
+function calcular_ranking_general(array $registros): array
+{
+    $general = [];
+    foreach ($registros as $registro) {
+        $id = (int) $registro['id_jugador'];
+        if (!isset($general[$id])) {
+            $general[$id] = [
+                'id_jugador' => $id,
+                'alias' => $registro['alias'],
+                'partidas' => 0,
+                'evaluadas' => 0,
+                'victorias' => 0,
+                'empates' => 0,
+                'derrotas' => 0,
+                'unidades' => 0,
+                'marca' => null,
+                'posicion' => null,
+            ];
+        }
+
+        $general[$id]['partidas']++;
+        if (!in_array($registro['resultado'], ['victoria', 'empate', 'derrota'], true)) {
+            continue;
+        }
+
+        $general[$id]['evaluadas']++;
+        if ($registro['resultado'] === 'victoria') {
+            $general[$id]['victorias']++;
+            $general[$id]['unidades'] += 2;
+        } elseif ($registro['resultado'] === 'empate') {
+            $general[$id]['empates']++;
+            $general[$id]['unidades']++;
+        } else {
+            $general[$id]['derrotas']++;
+        }
+    }
+
+    $filas = array_values($general);
+    usort($filas, fn($a, $b) => comparar_exito($a, $b) ?: ($a['id_jugador'] <=> $b['id_jugador']));
+
+    $previa = null;
+    $posicion = 0;
+    foreach ($filas as $indice => $fila) {
+        if (!$fila['evaluadas']) {
+            continue;
+        }
+        if ($previa === null || comparar_exito($previa, $fila) !== 0) {
+            $posicion = $indice + 1;
+        }
+        $previa = $fila;
+        $filas[$indice]['posicion'] = $posicion;
+        $filas[$indice]['marca'] = 100 * $fila['unidades'] / (2 * $fila['evaluadas']);
+    }
+
+    return [
+        'id' => 'general_historico',
+        'titulo' => 'Ranking general histórico',
+        'unidad' => '%',
+        'menor' => false,
+        'filas' => $filas,
+    ];
 }
-usort($filas,fn($a,$b)=>comparar_exito($a,$b) ?: ($a['id_jugador'] <=> $b['id_jugador']));
-$prev=null;$pos=0;
-foreach ($filas as $i=>&$f) {
-    if (!$f['evaluadas']) continue;
-    if ($prev===null || comparar_exito($prev,$f)!==0) $pos=$i+1;
-    $prev=$f; $f['posicion']=$pos; $f['marca']=100*$f['unidades']/(2*$f['evaluadas']);
+
+// Cada modalidad tiene su propia unidad; no se suman marcas entre juegos ni se mezcla CPU con humanos.
+$definicionCategorias = [
+    ['id' => 'living_individual', 'titulo' => 'Living · individual', 'unidad' => 's', 'menor' => true, 'juego' => 1, 'modo' => 'individual', 'personaje' => null],
+    ['id' => 'living_humano', 'titulo' => 'Living · contra personas', 'unidad' => 'puntos', 'menor' => false, 'juego' => 1, 'modo' => 'competitivo', 'personaje' => null, 'rival' => 'humano'],
+    ['id' => 'living_cpu', 'titulo' => 'Living · contra CPU', 'unidad' => 'puntos', 'menor' => false, 'juego' => 1, 'modo' => 'competitivo', 'personaje' => null, 'rival' => 'cpu'],
+    ['id' => 'pepino_humano', 'titulo' => 'Pepino · contra personas', 'unidad' => 'rondas', 'menor' => false, 'juego' => 2, 'modo' => 'competitivo', 'personaje' => null, 'rival' => 'humano'],
+    ['id' => 'pepino_cpu', 'titulo' => 'Pepino · contra CPU', 'unidad' => 'rondas', 'menor' => false, 'juego' => 2, 'modo' => 'competitivo', 'personaje' => null, 'rival' => 'cpu'],
+    ['id' => 'pajaros_gato', 'titulo' => 'Pájaros · gato', 'unidad' => 'pájaros', 'menor' => false, 'juego' => 3, 'modo' => 'individual', 'personaje' => 'gato'],
+    ['id' => 'pajaros_perro', 'titulo' => 'Pájaros · perro', 'unidad' => 'pájaros', 'menor' => false, 'juego' => 3, 'modo' => 'individual', 'personaje' => 'perro'],
+];
+
+$pdo = obtener_conexion();
+$registros = consultar(
+    $pdo,
+    'SELECT r.id_partida, r.id_jugador, j.alias, r.minijuego, r.modo, r.personaje, r.puntos, r.tiempo_ms, r.resultado, r.rival_tipo FROM resultados_partidas r INNER JOIN jugadores j ON j.id_jugador = r.id_jugador'
+);
+
+$participantes = mapa_participantes_competitivos($registros);
+$categorias = [];
+foreach ($definicionCategorias as $categoria) {
+    $categorias[] = calcular_ranking_categoria($categoria, $registros, $participantes);
 }
-unset($f);
-$categorias[]=['id'=>'general_historico','titulo'=>'Ranking general histórico','unidad'=>'%','menor'=>false,'filas'=>$filas];
+$categorias[] = calcular_ranking_general($registros);
+
 respuesta(true, 'Rankings históricos y por modalidad.', $categorias);

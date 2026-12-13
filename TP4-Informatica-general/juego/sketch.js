@@ -244,20 +244,13 @@ class Item {
     }
   }
 
-  // Dibuja el ítem: el sprite si está cargado, o la forma simple de respaldo.
+// Dibuja un item usando el sprite si existe, o su forma de respaldo.
   mostrar() {
     push();
     translate(this.x, this.y);
     noStroke();
-
-    let sprite = spriteDe(this.tipo);
-    let tam = TAM_ITEM[this.tipo];
-
-    if (sprite) {
-      dibujarSprite(sprite, tam.w, tam.h);
-    } else {
-      dibujarFormaDe(this.tipo);
-    }
+    const tam = TAM_ITEM[this.tipo];
+    dibujarSpriteOForma(this.tipo, tam.w, tam.h);
     pop();
   }
 }
@@ -324,21 +317,9 @@ class Enemigo {
     push();
     translate(this.x, this.y);
     noStroke();
-
-    let sprite = this.obtenerSprite();
-    if (sprite) {
-      dibujarSprite(sprite, TAM_ITEM.enemigo.w, TAM_ITEM.enemigo.h);
-    } else if (this.modo === "dirigido") {
-      dibujarFormaDe("perro");
-    } else {
-      dibujarFormaDe("gato");
-    }
+    const tipo = this.modo === "dirigido" ? "perro" : "gato";
+    dibujarSpriteOForma(tipo, TAM_ITEM.enemigo.w, TAM_ITEM.enemigo.h);
     pop();
-  }
-
-  // El que persigue es el perro; el que vaga por la casa es el gato.
-  obtenerSprite() {
-    return this.modo === "dirigido" ? imgPerro : imgGato;
   }
 }
 
@@ -348,16 +329,28 @@ class Enemigo {
 
 // Devuelve la imagen cargada de ese tipo de cosa, o undefined si falta el PNG.
 function spriteDe(tipo) {
-  if (tipo === "llave") return imgLlave;
-  if (tipo === "celular") return imgCelular;
-  if (tipo === "billetera") return imgBilletera;
-  if (tipo === "zapato") return imgZapato;
-  if (tipo === "tele") return imgTele;
-  if (tipo === "cafe") return imgCafe;
-  if (tipo === "reloj") return imgReloj;
-  if (tipo === "perro") return imgPerro;
-  if (tipo === "gato") return imgGato;
-  return undefined;
+  const sprites = {
+    llave: imgLlave,
+    celular: imgCelular,
+    billetera: imgBilletera,
+    zapato: imgZapato,
+    tele: imgTele,
+    cafe: imgCafe,
+    reloj: imgReloj,
+    perro: imgPerro,
+    gato: imgGato,
+  };
+  return sprites[tipo];
+}
+
+// Dibuja el sprite escalado a la caja indicada o su forma geometrica de respaldo.
+function dibujarSpriteOForma(tipo, ancho, alto) {
+  const sprite = spriteDe(tipo);
+  if (sprite) {
+    dibujarSprite(sprite, ancho, alto);
+  } else {
+    dibujarFormaDe(tipo);
+  }
 }
 
 // Dibuja un sprite centrado en (0, 0), escalado para entrar en una caja de
@@ -442,12 +435,7 @@ function dibujarFormaDe(tipo) {
 function dibujarIcono(tipo, x, y) {
   push();
   translate(x, y);
-  let sprite = spriteDe(tipo);
-  if (sprite) {
-    dibujarSprite(sprite, 34, 34);
-  } else {
-    dibujarFormaDe(tipo);
-  }
+  dibujarSpriteOForma(tipo, 34, 34);
   pop();
 }
 
@@ -682,41 +670,27 @@ function guardarMejorTiempoSiCorresponde(tiempoFinal) {
 // LOOP PRINCIPAL: el estado decide qué pantalla se dibuja
 // ======================================================
 function draw() {
-  if (gameState === "MENU") {
-    pantallaMenu();
-  } else if (gameState === "INSTRUCCIONES") {
-    pantallaInstrucciones();
-  } else if (gameState === "CREDITOS") {
-    pantallaCreditos();
-  } else if (gameState === "JUEGO") {
-    pantallaJuego();
-  } else if (gameState === "FIN") {
-    pantallaFin();
-  } else if (gameState === "MENU_PEPINO") {
-    pantallaMenuPepino();
-  } else if (gameState === "INSTRUCCIONES_PEPINO") {
-    pantallaInstruccionesPepino();
-  } else if (gameState === "MEMORIZAR_PEPINO") {
-    pantallaMemorizarPepino();
-  } else if (gameState === "JUEGO_PEPINO") {
-    pantallaJuegoPepino();
-  } else if (gameState === "CORTE_PEPINO") {
-    pantallaCortePepino();
-  } else if (gameState === "ESPERA_J2_PEPINO") {
-    pantallaEsperaJ2Pepino();
-  } else if (gameState === "RESULTADO_RONDA_PEPINO") {
-    pantallaResultadoRondaPepino();
-  } else if (gameState === "FIN_PEPINO") {
-    pantallaFinPepino();
-  } else if (gameState === "ELEGIR_ANIMAL") {
-    pantallaElegirAnimal();
-  } else if (gameState === "INSTRUCCIONES_PAJARO") {
-    pantallaInstruccionesPajaro();
-  } else if (gameState === "JUEGO_PAJARO") {
-    pantallaJuegoPajaro();
-  } else if (gameState === "FIN_PAJARO") {
-    pantallaFinPajaro();
-  }
+  const pantallas = {
+    MENU: pantallaMenu,
+    INSTRUCCIONES: pantallaInstrucciones,
+    CREDITOS: pantallaCreditos,
+    JUEGO: pantallaJuego,
+    FIN: pantallaFin,
+    MENU_PEPINO: pantallaMenuPepino,
+    INSTRUCCIONES_PEPINO: pantallaInstruccionesPepino,
+    MEMORIZAR_PEPINO: pantallaMemorizarPepino,
+    JUEGO_PEPINO: pantallaJuegoPepino,
+    CORTE_PEPINO: pantallaCortePepino,
+    ESPERA_J2_PEPINO: pantallaEsperaJ2Pepino,
+    RESULTADO_RONDA_PEPINO: pantallaResultadoRondaPepino,
+    FIN_PEPINO: pantallaFinPepino,
+    ELEGIR_ANIMAL: pantallaElegirAnimal,
+    INSTRUCCIONES_PAJARO: pantallaInstruccionesPajaro,
+    JUEGO_PAJARO: pantallaJuegoPajaro,
+    FIN_PAJARO: pantallaFinPajaro,
+  };
+  const dibujarPantalla = pantallas[gameState];
+  if (dibujarPantalla) dibujarPantalla();
 }
 
 // ======================================================
@@ -1132,12 +1106,12 @@ function resolverColisionConEnemigo(jugador) {
 // ======================================================
 // HUD: franjas oscuras arriba y abajo para que se lea sobre el fondo
 // ======================================================
-function dibujarBarrasHUD() {
+function dibujarBarrasHUD(altoArriba = 46, altoAbajo = 56) {
   rectMode(CORNER);
   noStroke();
   fill(COLOR_BARRA);
-  rect(0, 0, ANCHO, 46);
-  rect(0, ALTO - 56, ANCHO, 56);
+  rect(0, 0, ANCHO, altoArriba);
+  rect(0, ALTO - altoAbajo, ANCHO, altoAbajo);
 }
 
 function dibujarBotonesDeJuego() {
@@ -1224,13 +1198,24 @@ function pantallaFin() {
   dibujarIconoSonido(BOTON_SONIDO);
 }
 
-function pantallaFin2J() {
-  let resultado;
-  if (jugador1.puntos > jugador2.puntos) resultado = "¡GANA J1!";
-  else if (jugador2.puntos > jugador1.puntos) resultado = "¡GANA " + etiquetaRival() + "!";
-  else resultado = "¡EMPATE!";
+// Dibuja el titulo de ganador o empate para los duelos competitivos.
+function dibujarGanadorDuelo(puntos1, puntos2, y, tam, colorFijo = null) {
+  let texto = "¡EMPATE!";
+  let color = colorFijo || 255;
 
-  dibujarTitulo(resultado, 250, 30);
+  if (puntos1 > puntos2) {
+    texto = "¡GANA J1!";
+    color = colorFijo || COLOR_J1;
+  } else if (puntos2 > puntos1) {
+    texto = "¡GANA " + etiquetaRival() + "!";
+    color = colorFijo || COLOR_J2;
+  }
+
+  dibujarTitulo(texto, y, tam, color);
+}
+
+function pantallaFin2J() {
+  dibujarGanadorDuelo(jugador1.puntos, jugador2.puntos, 250, 30, COLOR_ACENTO);
 
   textFont(FUENTE_TEXTO);
   textAlign(CENTER, CENTER);
@@ -1291,17 +1276,20 @@ function pantallaFin1J() {
 // SONIDO
 // ======================================================
 
+// Reproduce un sonido puntual si el audio esta activo y el archivo termino de cargar.
+function reproducirSonido(sonido) {
+  if (sonidoActivado && sonidoListo(sonido)) {
+    sonido.play();
+  }
+}
+
 // Reproduce el sonido que corresponde al ítem tocado, si el juego no está
 // en mudo y ese archivo ya terminó de cargar.
 function reproducirSonidoDeItem(it) {
   if (!sonidoActivado) return;
   if (typeof userStartAudio === 'function') userStartAudio();
 
-  if (it.categoria === "trampa") {
-    if (sonidoListo(sonidoTrampa)) sonidoTrampa.play();
-  } else {
-    if (sonidoListo(sonidoRecolectar)) sonidoRecolectar.play();
-  }
+  reproducirSonido(it.categoria === "trampa" ? sonidoTrampa : sonidoRecolectar);
 }
 
 // Prende la alarma de fondo mientras se juega, y la corta en pausa, en mudo
@@ -1411,8 +1399,6 @@ function keyPressed(evento) {
     iniciarJuegoPajaro();
   } else if ((key === " " || keyCode === UP_ARROW) && gameState === "JUEGO_PAJARO") {
     saltarAnimalPajaro();
-  } else if ((key === "r" || key === "R") && gameState === "FIN_PAJARO") {
-    iniciarJuegoPajaro();
   }
 }
 
@@ -1466,9 +1452,6 @@ function mousePressed(evento) {
     else if (mouseEncimaDe(BOTON_ATRAS_ANIMAL)) gameState = "ELEGIR_ANIMAL";
   } else if (gameState === "JUEGO_PAJARO") {
     saltarAnimalPajaro();
-  } else if (gameState === "FIN_PAJARO") {
-    if (mouseEncimaDe(BOTON_REINTENTAR_PAJARO)) iniciarJuegoPajaro();
-    else if (mouseEncimaDe(BOTON_MENU_PAJARO)) volverAlMenu();
   }
 }
 
@@ -1535,7 +1518,6 @@ const BOTON_EMPEZAR_PEPINO     = { x: ANCHO / 2 - 120, y: 565, w: 240, h: 54 };
 const BOTON_VOLVER_MENU_PEPINO = { x: 20, y: 20, w: 110, h: 36 };
 const BOTON_SIGUIENTE_RONDA    = { x: ANCHO / 2 - 130, y: 540, w: 260, h: 54 };
 const BOTON_REINTENTAR_PEPINO  = { x: ANCHO / 2 - 130, y: 520, w: 260, h: 54 };
-const BOTON_MENU_FINAL_PEPINO  = { x: ANCHO / 2 - 100, y: 590, w: 200, h: 42 };
 
 const PEPINO_Y = 395;
 const PEPINO_ANCHO = 390;
@@ -1697,22 +1679,27 @@ function prepararCuchilloPepino() {
   pepinoPosicionCorte = null;
 }
 
+// Dibuja una linea vertical punteada para marcar la referencia de corte en el pepino.
+function dibujarLineaPunteada(x, y1, y2, grosor, patron) {
+  push();
+  stroke(COLOR_TRAMPA);
+  strokeWeight(grosor);
+  drawingContext.setLineDash(patron);
+  line(x, y1, x, y2);
+  drawingContext.setLineDash([]);
+  pop();
+}
+
 // ------------------------------------------------------
 // FASE 1: LOS DOS MEMORIZAN LA MISMA MARCA
 // ------------------------------------------------------
 function pantallaMemorizarPepino() {
-  dibujarEscenaPepino(false);
+  dibujarEscenaPepino();
   dibujarHUDCompetenciaPepino();
 
   dibujarTitulo("MEMORIZA LA LINEA", 92, 16, COLOR_TRAMPA);
 
-  push();
-  stroke(COLOR_TRAMPA);
-  strokeWeight(4);
-  drawingContext.setLineDash([10, 8]);
-  line(pepinoLineaCorrectaX, PEPINO_Y - 75, pepinoLineaCorrectaX, PEPINO_Y + 75);
-  drawingContext.setLineDash([]);
-  pop();
+  dibujarLineaPunteada(pepinoLineaCorrectaX, PEPINO_Y - 75, PEPINO_Y + 75, 4, [10, 8]);
 
   textFont(FUENTE_TEXTO);
   textAlign(CENTER, CENTER);
@@ -1732,7 +1719,7 @@ function pantallaMemorizarPepino() {
 // FASE 2: TURNO DE J1 O J2
 // ------------------------------------------------------
 function pantallaJuegoPepino() {
-  dibujarEscenaPepino(false);
+  dibujarEscenaPepino();
   dibujarHUDCompetenciaPepino();
 
   textFont(FUENTE_TITULO);
@@ -1790,7 +1777,7 @@ function realizarCortePepino(automatico = false) {
 // ANIMACIÓN DEL CUCHILLO BAJANDO
 // ------------------------------------------------------
 function pantallaCortePepino() {
-  dibujarEscenaPepino(false);
+  dibujarEscenaPepino();
   dibujarHUDCompetenciaPepino();
 
   pepinoOffsetCuchillo = min(145, pepinoOffsetCuchillo + 16);
@@ -1836,7 +1823,7 @@ function pantallaEsperaJ2Pepino() {
   if (rivalCPUActivo() && millis()-momentoTurnoCPU >= 650) {
     prepararCuchilloPepino(); gameState = "JUEGO_PEPINO"; return;
   }
-  dibujarEscenaPepino(false);
+  dibujarEscenaPepino();
   dibujarHUDCompetenciaPepino();
 
   dibujarPanel(120, 190, ANCHO - 240, 265);
@@ -1878,17 +1865,11 @@ function calcularGanadorRondaPepino() {
 }
 
 function pantallaResultadoRondaPepino() {
-  dibujarEscenaPepino(false);
+  dibujarEscenaPepino();
   dibujarHUDCompetenciaPepino();
 
   // Marca correcta
-  push();
-  stroke(COLOR_TRAMPA);
-  strokeWeight(3);
-  drawingContext.setLineDash([8, 8]);
-  line(pepinoLineaCorrectaX, PEPINO_Y - 70, pepinoLineaCorrectaX, PEPINO_Y + 70);
-  drawingContext.setLineDash([]);
-  pop();
+  dibujarLineaPunteada(pepinoLineaCorrectaX, PEPINO_Y - 70, PEPINO_Y + 70, 3, [8, 8]);
 
   // Corte J1
   stroke(COLOR_J1);
@@ -1982,13 +1963,7 @@ function pantallaFinPepino() {
 
   textStyle(NORMAL);
 
-  if (puntosPepinoJ1 > puntosPepinoJ2) {
-    dibujarTitulo("¡GANA J1!", 390, 25, COLOR_J1);
-  } else if (puntosPepinoJ2 > puntosPepinoJ1) {
-    dibujarTitulo("¡GANA " + etiquetaRival() + "!", 390, 25, COLOR_J2);
-  } else {
-    dibujarTitulo("¡EMPATE!", 390, 25, 255);
-  }
+  dibujarGanadorDuelo(puntosPepinoJ1, puntosPepinoJ2, 390, 25);
 
   textFont(FUENTE_TEXTO);
   textAlign(CENTER, CENTER);
@@ -2005,11 +1980,7 @@ function pantallaFinPepino() {
 // HUD DEL DUELO
 // ------------------------------------------------------
 function dibujarHUDCompetenciaPepino() {
-  rectMode(CORNER);
-  noStroke();
-  fill(COLOR_BARRA);
-  rect(0, 0, ANCHO, 52);
-  rect(0, ALTO - 54, ANCHO, 54);
+  dibujarBarrasHUD(52, 54);
 
   textFont(FUENTE_TEXTO);
   textStyle(BOLD);
@@ -2048,7 +2019,7 @@ function dibujarFondoPepino() {
   dibujarPlatoPepino(590, 145);
 }
 
-function dibujarEscenaPepino(cortado) {
+function dibujarEscenaPepino() {
   dibujarFondoPepino();
 
   noStroke();
@@ -2180,9 +2151,6 @@ function dibujarPlatoPepino(x, y) {
 
 
 // ======================================================
-// NIVEL 3: ATRAPAR AL PAJARO
-// ======================================================
-// ======================================================
 // NIVEL 3: ATRAPAR PAJAROS
 // ======================================================
 
@@ -2190,8 +2158,6 @@ const BOTON_ELEGIR_GATO = { x: 95, y: 430, w: 220, h: 62 };
 const BOTON_ELEGIR_PERRO = { x: 385, y: 430, w: 220, h: 62 };
 const BOTON_EMPEZAR_PAJARO = { x: ANCHO / 2 - 120, y: 565, w: 240, h: 54 };
 const BOTON_ATRAS_ANIMAL = { x: 20, y: 20, w: 120, h: 38 };
-const BOTON_REINTENTAR_PAJARO = { x: ANCHO / 2 - 130, y: 520, w: 260, h: 54 };
-const BOTON_MENU_PAJARO = { x: ANCHO / 2 - 105, y: 590, w: 210, h: 42 };
 
 const CANTIDAD_PAJAROS_EN_PANTALLA = 3;
 const PAJAROS_PARA_GANAR = 8;
@@ -2368,7 +2334,7 @@ function actualizarJuegoPajaro() {
     if (colisionAnimalObstaculo(o) && millis() > invulnerablePajaroHasta) {
       invulnerablePajaroHasta = millis() + 900;
       animalPajaroX = max(70, animalPajaroX - 24);
-      if (sonidoListo(sonidoTrampa) && sonidoActivado) sonidoTrampa.play();
+      reproducirSonido(sonidoTrampa);
     }
 
     if (o.x + o.w < -20) obstaculosPajaro.splice(i, 1);
@@ -2425,7 +2391,7 @@ function revisarCapturaPajaros() {
       pajaros.splice(i, 1);
       pajarosAtrapados++;
 
-      if (sonidoListo(sonidoRecolectar) && sonidoActivado) sonidoRecolectar.play();
+      reproducirSonido(sonidoRecolectar);
 
       if (pajarosAtrapados < PAJAROS_PARA_GANAR) {
         crearPajaroLoco(i);
@@ -2516,19 +2482,16 @@ function dibujarAnimalSeleccion(tipo, x, y, escala) {
   push();
   translate(x, y);
   scale(escala);
-  let sprite = tipo === "gato" ? imgGato : imgPerro;
-  if (sprite) dibujarSprite(sprite, 70, 70);
-  else dibujarFormaDe(tipo);
+  dibujarSpriteOForma(tipo, 70, 70);
   pop();
 }
 
 function dibujarAnimalPajaro() {
   push();
   translate(animalPajaroX, animalPajaroY - 30);
-  let sprite = animalElegido === "gato" ? imgGato : imgPerro;
   if (millis() < invulnerablePajaroHasta && frameCount % 8 < 4) tint(255, 110);
-  if (sprite) dibujarSprite(sprite, animalElegido === "gato" ? 64 : 72, animalElegido === "gato" ? 64 : 72);
-  else dibujarFormaDe(animalElegido);
+  const lado = animalElegido === "gato" ? 64 : 72;
+  dibujarSpriteOForma(animalElegido, lado, lado);
   noTint();
   pop();
 }
@@ -2590,11 +2553,7 @@ function dibujarObstaculosPajaro() {
 }
 
 function dibujarHUDPajaro() {
-  rectMode(CORNER);
-  noStroke();
-  fill(COLOR_BARRA);
-  rect(0, 0, ANCHO, 62);
-  rect(0, ALTO - 54, ANCHO, 54);
+  dibujarBarrasHUD(62, 54);
 
   textFont(FUENTE_TEXTO);
   textStyle(BOLD);
@@ -2644,6 +2603,9 @@ function pantallaFinPajaro() {
   textSize(15);
   text("Tiempo: " + nf(tiempoJuegoPajaro, 1, 1) + " s", ANCHO / 2, 400);
 
-  dibujarBoton(BOTON_REINTENTAR_PAJARO, "JUGAR DE NUEVO");
-  dibujarBotonSecundario(BOTON_MENU_PAJARO, "MENÚ PRINCIPAL", false, 14);
+  fill(COLOR_ACENTO);
+  textStyle(BOLD);
+  textSize(16);
+  text("Cargando tabla de récords...", ANCHO / 2, 475);
+  textStyle(NORMAL);
 }

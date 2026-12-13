@@ -1,7 +1,13 @@
 <?php
-// Plantilla de barra de navegacion y mensajes de estado con estilo retro arcade
+// Plantilla de barra de navegacion con estilo retro arcade
 $pagina_actual = $pagina_activa ?? '';
-$flash = obtener_mensaje_flash();
+if (($_GET['accion'] ?? '') === 'alta') {
+    if ($pagina_actual === 'jugadores') {
+        $pagina_actual = 'alta_jugador';
+    } elseif ($pagina_actual === 'resultados') {
+        $pagina_actual = 'alta_resultado';
+    }
+}
 
 // Funcion auxiliar para resaltar el enlace activo en la barra de navegacion
 function clase_enlace_nav(string $clave, string $actual): string
@@ -23,31 +29,20 @@ function clase_enlace_nav(string $clave, string $actual): string
                 <a href="index.php" class="<?php echo clase_enlace_nav('jugadores', $pagina_actual); ?>">
                     Jugadores
                 </a>
-                <a href="alta.php" class="<?php echo clase_enlace_nav('alta_jugador', $pagina_actual); ?>">
+                <a href="index.php?accion=alta" class="<?php echo clase_enlace_nav('alta_jugador', $pagina_actual); ?>">
                     Nuevo Jugador
                 </a>
-                <a href="puntajes.php" class="<?php echo clase_enlace_nav('puntajes', $pagina_actual); ?>">
-                    Puntajes
+                <a href="resultados.php" class="<?php echo clase_enlace_nav('resultados', $pagina_actual); ?>">
+                    Partidas
                 </a>
-                <a href="puntajes_alta.php" class="<?php echo clase_enlace_nav('alta_puntaje', $pagina_actual); ?>">
-                    Nuevo Puntaje
+                <a href="resultados.php?accion=alta" class="<?php echo clase_enlace_nav('alta_resultado', $pagina_actual); ?>">
+                    Nueva Partida
                 </a>
-            <a href="juego/index.php" class="px-3 py-2 text-amber-300">Jugar</a>
-            <a href="ranking/index.html" class="px-3 py-2 text-cyan-300">Ranking p5.js</a>
+                <a href="juego/index.php" class="px-3 py-2 text-amber-300">Jugar</a>
+                <a href="ranking/index.html" class="px-3 py-2 text-cyan-300">Ranking p5.js</a>
             </div>
         </div>
     </nav>
 </header>
 
 <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <?php if ($flash !== null): ?>
-        <?php
-        $es_error = ($flash['tipo'] === 'error');
-        $clases_alerta = $es_error
-            ? 'bg-rose-950 border-2 border-rose-400 text-rose-100 shadow-[4px_4px_0px_#fb7185]'
-            : 'bg-emerald-950 border-2 border-emerald-400 text-emerald-100 shadow-[4px_4px_0px_#34d399]';
-        ?>
-        <div class="mb-6 rounded px-4 py-3 text-sm font-bold <?php echo $clases_alerta; ?>" role="alert">
-            <?php echo limpiar_texto($flash['texto']); ?>
-        </div>
-    <?php endif; ?>

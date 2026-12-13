@@ -14,21 +14,10 @@ CREATE TABLE IF NOT EXISTS jugadores (
 ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS alias VARCHAR(50) NOT NULL DEFAULT '' AFTER nombre;
 UPDATE jugadores SET alias=LEFT(nombre,50) WHERE alias='';
 
-CREATE TABLE IF NOT EXISTS puntajes (
-  id_puntaje INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_jugador INT NOT NULL,
-  personaje ENUM('perro','gato','persona') NOT NULL DEFAULT 'persona',
-  puntaje_juego_1 INT NOT NULL DEFAULT 0,
-  puntaje_juego_2 INT NOT NULL DEFAULT 0,
-  puntaje_juego_3 INT NOT NULL DEFAULT 0,
-  total INT NOT NULL,
-  fecha DATE NOT NULL,
-  KEY fk_puntajes_jugador (id_jugador),
-  CONSTRAINT fk_puntajes_jugador FOREIGN KEY (id_jugador) REFERENCES jugadores(id_jugador) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-ALTER TABLE puntajes ADD COLUMN IF NOT EXISTS personaje ENUM('perro','gato','persona') NOT NULL DEFAULT 'persona' AFTER id_jugador;
--- Ampliación: no modifica los puntajes manuales existentes.
-USE contrareloj_abm;
+-- Se reemplaza la antigua tabla de puntajes manuales por resultados_partidas.
+DROP TABLE IF EXISTS puntajes;
+DROP TABLE IF EXISTS recorridos_arcade;
+
 CREATE TABLE IF NOT EXISTS resultados_partidas (
   id_resultado INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_partida CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -40,28 +29,16 @@ CREATE TABLE IF NOT EXISTS resultados_partidas (
   tiempo_ms INT UNSIGNED NULL,
   resultado ENUM('victoria','derrota','empate','finalizado') NOT NULL,
   fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY partida_jugador (id_partida,id_jugador),
-  KEY ranking (minijuego,modo,puntos,tiempo_ms),
+  rival_tipo ENUM('ninguno','humano','cpu') NULL DEFAULT NULL,
+  puntos_rival INT NULL DEFAULT NULL,
+  UNIQUE KEY partida_minijuego_jugador (id_partida, minijuego, id_jugador),
+  KEY ranking (minijuego, modo, puntos, tiempo_ms),
   CONSTRAINT fk_resultados_jugador FOREIGN KEY (id_jugador) REFERENCES jugadores(id_jugador) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- MariaDB (XAMPP). No elimina ni reemplaza registros existentes.
-USE contrareloj_abm;
+
+-- Migración desde bases previas donde id_partida era único por jugador y no por minijuego.
 ALTER TABLE resultados_partidas
   ADD COLUMN IF NOT EXISTS rival_tipo ENUM('ninguno','humano','cpu') NULL DEFAULT NULL,
-  ADD COLUMN IF NOT EXISTS puntos_rival INT NULL DEFAULT NULL;
-
--- Archivo histórico del antiguo sistema de puntaje acumulado. No se usa en los rankings públicos.
--- Agrega el ranking general sin modificar las tablas ni los datos anteriores.
-USE contrareloj_abm;
-CREATE TABLE IF NOT EXISTS recorridos_arcade (
-  id_living CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
-  id_pepino CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
-  id_pajaros CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
-  id_jugador INT NOT NULL,
-  total INT UNSIGNED NOT NULL,
-  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY ranking_arcade (total, fecha),
-  CONSTRAINT arcade_living FOREIGN KEY (id_living,id_jugador) REFERENCES resultados_partidas(id_partida,id_jugador) ON DELETE CASCADE,
-  CONSTRAINT arcade_pepino FOREIGN KEY (id_pepino,id_jugador) REFERENCES resultados_partidas(id_partida,id_jugador) ON DELETE CASCADE,
-  CONSTRAINT arcade_pajaros FOREIGN KEY (id_pajaros,id_jugador) REFERENCES resultados_partidas(id_partida,id_jugador) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  ADD COLUMN IF NOT EXISTS puntos_rival INT NULL DEFAULT NULL,
+  ADD UNIQUE KEY IF NOT EXISTS partida_minijuego_jugador (id_partida, minijuego, id_jugador),
+  DROP INDEX IF EXISTS partida_jugador;

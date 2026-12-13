@@ -59,41 +59,11 @@ function lista_personajes(): array
     return ['perro', 'gato', 'persona'];
 }
 
-/**
- * Guarda un mensaje temporal en sesion para mostrarlo tras una redireccion.
- */
-function establecer_mensaje_flash(string $tipo, string $texto): void
+function token_csrf(): string
 {
-    $_SESSION['flash_mensaje'] = [
-        'tipo'  => $tipo,
-        'texto' => $texto,
-    ];
-}
-
-/**
- * Recupera y elimina el mensaje temporal almacenado en sesion.
- */
-function obtener_mensaje_flash(): ?array
-{
-    if (!isset($_SESSION['flash_mensaje'])) {
-        return null;
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
     }
 
-    $mensaje = $_SESSION['flash_mensaje'];
-    unset($_SESSION['flash_mensaje']);
-    return $mensaje;
-}
-
-/**
- * Redirige a una ruta relativa y finaliza el script actual.
- */
-function redirigir(string $ruta): void
-{
-    header('Location: ' . $ruta);
-    exit;
-}
-
-function token_csrf(): string {
-    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return $_SESSION['csrf'];
 }
