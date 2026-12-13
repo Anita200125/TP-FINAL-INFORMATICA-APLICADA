@@ -52,10 +52,6 @@ Los rankings específicos usan una mejor marca por jugador y categoría; los emp
 - `juego/index.php`, `registro.js`, `sketch.js`, `flujo.js`: entrada, altas de jugadores, mecánicas p5.js, transición final y resumen.
 - `ranking/index.html`, `ranking/sketch.js`: menú de tres vistas y objetos BarraRanking con animación p5.js.
 - `database/videojuegos_abm.sql`: instalación y actualización consolidada para MariaDB.
-- `pruebas/` y `tests/`: pruebas unitarias en Node y suite Playwright + MariaDB (`api/` y `e2e/`).
 
 ## Seguridad y límites
 Las consultas usan PDO preparado, el servidor comprueba rangos, identificadores y coherencia de ganadores, y las escrituras requieren token CSRF. El UUID y la transacción evitan duplicados. El ABM está separado visualmente del juego, pero no tiene autenticación de administrador; está previsto para uso local académico. Los resultados se originan en el cliente p5.js: el servidor valida su coherencia, no verifica cada movimiento ni impide que un cliente modificado haga trampas. No publicar en Internet sin autenticación, permisos y protección adicional. La base de datos actual de la computadora no está incluida; debe conservarse o exportarse desde allí.
-
-## Pruebas
-Consultar `pruebas/` y la memoria. La revisión local cubre sintaxis y lógica simulada; las pruebas con Apache, MariaDB, recursos originales y partida real se deben completar en XAMPP.
