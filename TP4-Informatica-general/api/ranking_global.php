@@ -62,6 +62,9 @@ function calcular_ranking_categoria(array $categoria, array $registros, array $p
                 'marca' => null,
                 'posicion' => null,
             ];
+            if ($categoria['juego'] === 3) {
+                $porJugador[$id]['mejor_tiempo'] = null;
+            }
         }
 
         $porJugador[$id]['partidas']++;
@@ -76,6 +79,15 @@ function calcular_ranking_categoria(array $categoria, array $registros, array $p
                 || ($categoria['menor'] ? $marca < $marcaActual : $marca > $marcaActual);
             if ($esMejor) {
                 $porJugador[$id]['marca'] = $marca;
+            }
+        }
+
+        // En el minijuego 3 tambien se conserva el menor tiempo valido (victoria).
+        if ($categoria['juego'] === 3 && $registro['resultado'] === 'victoria' && $registro['tiempo_ms'] !== null) {
+            $tiempoMs = (int) $registro['tiempo_ms'];
+            $tiempoActual = $porJugador[$id]['mejor_tiempo'];
+            if ($tiempoActual === null || $tiempoMs < $tiempoActual) {
+                $porJugador[$id]['mejor_tiempo'] = $tiempoMs;
             }
         }
     }
@@ -109,6 +121,9 @@ function calcular_ranking_categoria(array $categoria, array $registros, array $p
         $filas[$indice]['posicion'] = $posicion;
         if ($categoria['menor']) {
             $filas[$indice]['marca'] = $fila['marca'] / 1000;
+        }
+        if ($categoria['juego'] === 3 && $fila['mejor_tiempo'] !== null) {
+            $filas[$indice]['mejor_tiempo'] = $fila['mejor_tiempo'] / 1000;
         }
     }
 

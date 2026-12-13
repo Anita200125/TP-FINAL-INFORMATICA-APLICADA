@@ -124,7 +124,14 @@ class BarraRanking {
             return `${this.victorias}V · ${this.empates}E · ${this.derrotas}D / ${total}`;
         }
         const sufijo = this.partidas === 1 ? ' partida' : ' partidas';
-        return formatoNumero.format(this.partidas) + sufijo;
+        const base = formatoNumero.format(this.partidas) + sufijo;
+        if (categoria.juego === 3) {
+            const textoTiempo = this.mejor_tiempo !== null && this.mejor_tiempo !== undefined
+                ? `Mejor tiempo: ${this.mejor_tiempo.toFixed(2)} s`
+                : 'Sin mejor tiempo';
+            return `${base} · ${textoTiempo}`;
+        }
+        return base;
     }
 
     calcularAnchoObjetivo(categoria, anchoMaximo, maximo, minimo) {
@@ -217,6 +224,9 @@ function subtituloCategoria(categoria) {
     }
     if (categoria.id === 'pareja_actual') {
         return 'Puntos de competencia · V/E/D y partidas compartidas';
+    }
+    if (categoria.juego === 3) {
+        return 'Mayor cantidad de ' + categoria.unidad + ' · incluye mejor tiempo válido';
     }
     return categoria.menor ? 'Menor tiempo válido' : 'Mayor cantidad de ' + categoria.unidad;
 }
