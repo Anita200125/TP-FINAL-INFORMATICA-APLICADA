@@ -218,6 +218,7 @@ function altoRanking() {
     return Math.max(155, 20 + secciones.reduce((h, c) => h + 90 + Math.max(1, c.filas.length) * 55, 0));
 }
 
+
 function subtituloCategoria(categoria) {
     if (categoria.id === 'general_historico') {
         return 'Porcentaje de éxito · V/E/D y partidas evaluadas';
@@ -226,10 +227,11 @@ function subtituloCategoria(categoria) {
         return 'Puntos de competencia · V/E/D y partidas compartidas';
     }
     if (categoria.juego === 3) {
-        return 'Mayor cantidad de ' + categoria.unidad + ' · incluye mejor tiempo válido';
+        return 'Mayor cantidad de ' + categoria.unidad + ' · desempate por menor tiempo válido';
     }
     return categoria.menor ? 'Menor tiempo válido' : 'Mayor cantidad de ' + categoria.unidad;
 }
+
 
 async function actualizar() {
     const turno = ++consultaActual;
