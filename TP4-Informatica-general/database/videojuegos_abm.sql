@@ -15,8 +15,10 @@ ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS alias VARCHAR(50) NOT NULL DEFAUL
 UPDATE jugadores SET alias=LEFT(nombre,50) WHERE alias='';
 
 -- Se reemplaza la antigua tabla de puntajes manuales por resultados_partidas.
-DROP TABLE IF EXISTS puntajes;
-DROP TABLE IF EXISTS recorridos_arcade;
+ALTER TABLE IF EXISTS recorridos_arcade
+  DROP FOREIGN KEY IF EXISTS arcade_living,
+  DROP FOREIGN KEY IF EXISTS arcade_pepino,
+  DROP FOREIGN KEY IF EXISTS arcade_pajaros;
 
 CREATE TABLE IF NOT EXISTS resultados_partidas (
   id_resultado INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
