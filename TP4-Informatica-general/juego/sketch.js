@@ -603,10 +603,13 @@ function cargarImagen(nombre, alCargar) {
   loadImage('assets/img/' + nombre, alCargar, () => alCargar(null));
 }
 
+
 function preload() {
   cargarImagen('fondo.png',     img => imgFondo = img);
-  cargarImagen('jugador1.png',  img => imgJugador1 = img);
-  cargarImagen('jugador2.png',  img => imgJugador2 = img);
+
+  imgJugador1 = null;
+  imgJugador2 = null;
+
   cargarImagen('llaves.png',    img => imgLlave = img);
   cargarImagen('celular.png',   img => imgCelular = img);
   cargarImagen('billetera.png', img => imgBilletera = img);
@@ -617,6 +620,7 @@ function preload() {
   cargarImagen('perro.png',     img => imgPerro = img);
   cargarImagen('gato.png',      img => imgGato = img);
 }
+
 
 function setup() {
   createCanvas(ANCHO, ALTO);
